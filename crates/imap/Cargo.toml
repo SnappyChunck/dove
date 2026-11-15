@@ -1,0 +1,16 @@
+[package]
+name = "dove-imap"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio.workspace = true
+dove-core.workspace = true
+async-imap.workspace = true
+tokio-rustls.workspace = true
+webpki-roots.workspace = true
+thiserror.workspace = true
+rustls-pki-types.workspace = true
+rustls-platform-verifier.workspace = true
+futures-util.workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "dove-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dove-core.workspace = true
+dove-imap.workspace = true
+
+clap.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
