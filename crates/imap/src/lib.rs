@@ -32,6 +32,13 @@ pub enum Error {
     TlsConfig(#[from] tokio_rustls::rustls::Error),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FolderStatus {
+    pub total: u32,
+    pub unread: u32,
+    pub uid_validity: Option<u32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteFolder {
     pub name: String,
@@ -59,6 +66,7 @@ impl RemoteFolder {
         Mailbox {
             id,
             account,
+            name: self.name.clone(),
             delimiter: self.delimiter,
             role: self.role,
             role_source: self.role_source,
@@ -66,6 +74,13 @@ impl RemoteFolder {
             unread: 0,
             total: 0,
         }
+    }
+
+    pub fn is_selectable(&self) -> bool {
+        !self.attributes.iter().any(|a| {
+            let a = a.trim_start_matches('\\');
+            a.eq_ignore_ascii_case("noselect") || a.eq_ignore_ascii_case("nonexistent")
+        })
     }
 }
 
@@ -148,6 +163,15 @@ impl Connection {
                 RemoteFolder::from_parts(n.name(), n.delimiter(), attrs)
             })
             .collect())
+    }
+
+    pub async fn folder_status(&mut self, name: &str) -> Result<FolderStatus, Error> {
+        let m = self.session.status(name, "(MESSAGES UNSEEN UIDVALIDITY)").await?;
+        Ok(FolderStatus {
+            total: m.exists,
+            unread: m.unseen.unwrap_or(0),
+            uid_validity: m.uid_validity,
+        })
     }
 
     pub async fn logout(mut self) -> Result<(), Error> {

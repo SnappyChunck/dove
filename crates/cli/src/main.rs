@@ -41,11 +41,6 @@ async fn main() -> anyhow::Result<()> {
         println!("  {cap:<14} {}", if conn.has_capability(cap) { "yes" } else { "no" });
     }
 
-    /*println!("All server capabilities:");
-    for capability in conn.capabilities().iter() {
-        println!("  {capability:?}");
-    }*/
-
     let folders = conn.list_folders().await?;
     let mut mailboxes: Vec<_> = folders
         .iter()
@@ -54,6 +49,15 @@ async fn main() -> anyhow::Result<()> {
         .collect();
     settle_roles(&mut mailboxes);
 
+    for (f, m) in folders.iter().zip(mailboxes.iter_mut()) {
+        if f.is_selectable() {
+            let s = conn.folder_status(&f.name).await?;
+            m.total = s.total;
+            m.unread = s.unread;
+            m.uid_validity = s.uid_validity;
+        }
+    }
+
     println!("\nFolders:");
     for (f, m) in folders.iter().zip(&mailboxes) {
         let role = if m.role == MailboxRole::Other {
@@ -61,7 +65,14 @@ async fn main() -> anyhow::Result<()> {
         } else {
             format!("{:?} ({:?})", m.role, m.role_source)
         };
-        println!("  {:<28} {:<20} {}", f.name, role, f.attributes.join(" "));
+        println!(
+            "  {:<28} {:<20} {:>4}/{:<5} {}",
+            f.name,
+            role,
+            m.unread,
+            m.total,
+            f.attributes.join(" ")
+        );
     }
 
     conn.logout().await?;

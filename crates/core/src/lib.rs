@@ -8,15 +8,17 @@ pub struct AccountId(pub i64);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MailboxId(pub i64);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Security {
     Tls,
-    StartTls, //TODO: Implement StartTls
+    StartTls, // TODO: implement StartTls
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServerConfig {
     pub host: String,
     pub port: u16,
-    //pub security: Security,
+    // pub security: Security,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -37,6 +39,7 @@ pub enum RoleSource {
     Server,
 }
 
+//TODO: Implement name matching
 impl MailboxRole {
     pub fn from_special_use(attr: &str) -> Option<Self> {
         match attr.to_ascii_lowercase().as_str() {
@@ -92,6 +95,7 @@ pub fn settle_roles(mailboxes: &mut [Mailbox]) {
 pub struct Mailbox {
     pub id: MailboxId,
     pub account: AccountId,
+    pub name: String,
     pub delimiter: Option<char>,
     pub role: MailboxRole,
     pub role_source: RoleSource,
