@@ -1,0 +1,10 @@
+[package]
+name = "dove-auth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dove-core.workspace = true
+keyring.workspace = true
+thiserror.workspace = true

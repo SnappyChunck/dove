@@ -21,6 +21,15 @@ pub struct ServerConfig {
     // pub security: Security,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Account {
+    pub id: AccountId,
+    pub name: String,
+    pub email: String,
+    pub username: String,
+    pub imap: ServerConfig,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum MailboxRole {
     Inbox,

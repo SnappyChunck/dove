@@ -1,0 +1,11 @@
+[package]
+name = "dove-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dove-core.workspace = true
+directories.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true

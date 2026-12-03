@@ -1,0 +1,15 @@
+[package]
+name = "dove-backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dove-core.workspace = true
+dove-auth.workspace = true
+dove-imap.workspace = true
+dove-store.workspace = true
+async-channel.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
