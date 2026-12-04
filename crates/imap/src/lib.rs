@@ -62,6 +62,7 @@ impl RemoteFolder {
         }
     }
 
+    #[must_use]
     pub fn to_mailbox(&self, id: MailboxId, account: AccountId) -> Mailbox {
         Mailbox {
             id,
@@ -76,6 +77,7 @@ impl RemoteFolder {
         }
     }
 
+    #[must_use]
     pub fn is_selectable(&self) -> bool {
         !self.attributes.iter().any(|a| {
             let a = a.trim_start_matches('\\');
@@ -110,6 +112,11 @@ pub struct Connection {
 }
 
 impl Connection {
+    /// # Errors
+    ///
+    /// Returns an error if the hostname is invalid, the TCP or TLS connection
+    /// fails, the server does not provide a greeting, authentication fails,
+    /// or the server capabilities cannot be retrieved.
     pub async fn connect(server: &ServerConfig, username: &str, password: &str) -> Result<Self, Error> {
         let imap_addr = (server.host.as_str(), server.port);
 
@@ -145,6 +152,9 @@ impl Connection {
         &self.capabilities
     }
 
+    /// # Errors
+    ///
+    /// Returns an error if the IMAP STATUS command fails or the server response cannot be processed.
     pub async fn list_folders(&mut self) -> Result<Vec<RemoteFolder>, Error> {
         let extended = self.has_capability("LIST-EXTENDED") && self.has_capability("SPECIAL-USE");
 
@@ -165,6 +175,9 @@ impl Connection {
             .collect())
     }
 
+    /// # Errors
+    ///
+    /// Returns an error if the IMAP STATUS command fails or the server response cannot be processed.
     pub async fn folder_status(&mut self, name: &str) -> Result<FolderStatus, Error> {
         let m = self.session.status(name, "(MESSAGES UNSEEN UIDVALIDITY)").await?;
         Ok(FolderStatus {
@@ -174,6 +187,9 @@ impl Connection {
         })
     }
 
+    /// # Errors
+    ///
+    /// Returns an error if the IMAP logout command fails.
     pub async fn logout(mut self) -> Result<(), Error> {
         self.session.logout().await?;
         Ok(())

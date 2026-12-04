@@ -13,6 +13,9 @@ pub struct Paths {
 }
 
 impl Paths {
+    /// # Errors
+    ///
+    /// Returns [`Error::NoDataDir`] if the platform-specific data directory cannot be determined.
     pub fn default_location() -> Result<Self, Error> {
         if let Some(dir) = std::env::var_os(ENV_OVERRIDE) {
             return Ok(Self::at(dir));
@@ -25,18 +28,24 @@ impl Paths {
         Self { root: root.into() }
     }
 
+    #[must_use]
     pub fn root(&self) -> &Path {
         &self.root
     }
 
+    #[must_use]
     pub fn database(&self) -> PathBuf {
         self.root.join("dove.db")
     }
 
+    #[must_use]
     pub fn mail_dir(&self) -> PathBuf {
         self.root.join("mail")
     }
 
+    /// # Errors
+    ///
+    /// Returns an I/O error if either directory cannot be created, for example due to insufficient permissions or filesystem errors.
     pub fn ensure_dirs(&self) -> std::io::Result<()> {
         let mut builder = std::fs::DirBuilder::new();
         builder.recursive(true);

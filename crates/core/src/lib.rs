@@ -50,6 +50,7 @@ pub enum RoleSource {
 
 //TODO: Implement name matching
 impl MailboxRole {
+    #[must_use]
     pub fn from_special_use(attr: &str) -> Option<Self> {
         match attr.to_ascii_lowercase().as_str() {
             "\\drafts" => Some(Self::Drafts),
@@ -61,6 +62,7 @@ impl MailboxRole {
         }
     }
 
+    #[must_use]
     pub fn detect(path: &str, attrs: &[&str]) -> (Self, RoleSource) {
         if path.eq_ignore_ascii_case("INBOX") {
             return (Self::Inbox, RoleSource::Server);

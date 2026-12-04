@@ -84,26 +84,32 @@ impl Client {
     }
 }
 
+/// # Errors
+///
+/// Returns an error if the data store cannot be opened or the
+/// backend thread cannot be spawned.
+///
+/// # Panics
+///
+/// Panics if the Tokio runtime cannot be created.
 pub fn start(paths: &Paths) -> Result<(Client, Events), Error> {
     let store = Store::open(paths)?;
     let (command_tx, command_rx) = async_channel::unbounded();
     let (event_tx, event_rx) = async_channel::unbounded();
 
-    std::thread::Builder::new()
-        .name("dove-backend".into())
-        .spawn(move || {
-            let runtime = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .expect("failed to build the backend runtime");
-            runtime.block_on(
-                Actor {
-                    store,
-                    events: event_tx,
-                }
-                .run(command_rx),
-            );
-        })?;
+    std::thread::Builder::new().name("dove-backend".into()).spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("failed to build the backend runtime");
+        runtime.block_on(
+            Actor {
+                store,
+                events: event_tx,
+            }
+            .run(command_rx),
+        );
+    })?;
 
     Ok((Client { commands: command_tx }, event_rx))
 }
@@ -190,24 +196,14 @@ impl Actor {
     }
 
     async fn refresh_folders(&mut self, id: AccountId) -> Result<(), Error> {
-        let account = self
-            .store
-            .accounts()?
-            .into_iter()
-            .find(|a| a.id == id)
-            .ok_or(Error::NoAccount)?;
+        let account = self.store.accounts()?.into_iter().find(|a| a.id == id).ok_or(Error::NoAccount)?;
         self.emit(Event::SyncStarted(id));
 
-        let password = blocking(move || dove_auth::get_password(id))
-            .await?
-            .ok_or(Error::NoPassword)?;
+        let password = blocking(move || dove_auth::get_password(id)).await?.ok_or(Error::NoPassword)?;
         let mut conn = Connection::connect(&account.imap, &account.username, &password).await?;
 
         let folders = conn.list_folders().await?;
-        let mut mailboxes: Vec<Mailbox> = folders
-            .iter()
-            .map(|f| f.to_mailbox(MailboxId(0), id))
-            .collect();
+        let mut mailboxes: Vec<Mailbox> = folders.iter().map(|f| f.to_mailbox(MailboxId(0), id)).collect();
         for (folder, mailbox) in folders.iter().zip(mailboxes.iter_mut()) {
             if folder.is_selectable() {
                 let status = conn.folder_status(&folder.name).await?;
@@ -219,10 +215,7 @@ impl Actor {
         let _ = conn.logout().await;
 
         let mailboxes = self.store.sync_mailboxes(id, &mailboxes)?;
-        self.emit(Event::Mailboxes {
-            account: id,
-            mailboxes,
-        });
+        self.emit(Event::Mailboxes { account: id, mailboxes });
         Ok(())
     }
 }

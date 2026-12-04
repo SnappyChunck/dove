@@ -3,7 +3,10 @@ use std::collections::{HashMap, HashSet};
 use dove_backend::{Client, Command, Event, Events, Secret};
 use dove_core::{Account, AccountId, Mailbox, MailboxRole, ServerConfig};
 use dove_store::Paths;
-use gpui::*;
+use gpui::{
+    App, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Task, Window,
+    WindowOptions, div, px,
+};
 use gpui_component::notification::NotificationType;
 use gpui_component::sidebar::{Sidebar, SidebarGroup, SidebarMenu, SidebarMenuItem};
 use gpui_component::{
