@@ -8,14 +8,15 @@ use gpui::{
     WindowOptions, div, px,
 };
 use gpui_component::notification::NotificationType;
-use gpui_component::sidebar::{Sidebar, SidebarGroup, SidebarMenu, SidebarMenuItem};
+use gpui_component::sidebar::{Sidebar, SidebarMenu, SidebarMenuItem};
+use gpui_component::spinner::Spinner;
 use gpui_component::{
     ActiveTheme as _, Root, Theme, ThemeMode, WindowExt as _,
     button::{Button, ButtonVariants as _},
     input::{Input, InputState},
 };
-use gpui_component::{h_flex, v_flex};
-use gpui_kit_assets::Assets;
+use gpui_component::{Sizable as _, h_flex, v_flex};
+use gpui_kit_assets::{Assets, IconName};
 use gpui_platform::application;
 
 #[derive(Clone)]
@@ -153,34 +154,30 @@ impl Frontend {
     }
 
     fn render_sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let mut groups: Vec<SidebarGroup<SidebarMenu>> = Vec::with_capacity(self.accounts.len());
+        let mut accounts: Vec<SidebarMenuItem> =
+            self.accounts.iter().map(|account| self.render_account(account)).collect();
 
-        for account in &self.accounts {
-            groups.push(self.render_account(account, cx));
+        if accounts.is_empty() {
+            accounts.push(SidebarMenuItem::new("No accounts yet").disable(true));
         }
 
-        if groups.is_empty() {
-            groups.push(
-                SidebarGroup::new("Accounts")
-                    .child(SidebarMenu::new().child(SidebarMenuItem::new("No accounts yet").disable(true))),
-            );
-        }
-
-        Sidebar::new("sidebar").w(px(280.)).h_full().children(groups).footer(
-            h_flex()
-                .w_full()
-                .justify_center()
-                .child(
-                    Button::new("add-account")
-                        .label("Add account")
-                        .on_click(cx.listener(|this, _, window, cx| {
+        Sidebar::new("sidebar")
+            .w(px(280.))
+            .h_full()
+            .child(SidebarMenu::new().children(accounts))
+            .footer(
+                h_flex()
+                    .w_full()
+                    .justify_center()
+                    .child(Button::new("add-account").label("Add account").on_click(cx.listener(
+                        |this, _, window, cx| {
                             this.open_add_dialog(window, cx);
-                        })),
-                ),
-        )
+                        },
+                    ))),
+            )
     }
 
-    fn render_account(&self, account: &Account, _cx: &mut Context<Self>) -> SidebarGroup<SidebarMenu> {
+    fn render_account(&self, account: &Account) -> SidebarMenuItem {
         let id = account.id;
         let syncing = self.syncing.contains(&id);
 
@@ -194,7 +191,18 @@ impl Frontend {
                 let item = SidebarMenuItem::new(folder_title(&mailbox));
 
                 if unread > 0 {
-                    item.suffix(move |_, cx| div().text_color(cx.theme().muted_foreground).child(unread.to_string()))
+                    item.suffix(move |_, cx| {
+                        h_flex()
+                            .items_center()
+                            .justify_center()
+                            .h(px(20.))
+                            .px_2()
+                            .rounded_full()
+                            .bg(cx.theme().button_hover)
+                            .text_color(cx.theme().muted_foreground)
+                            .text_xs()
+                            .child(unread.to_string())
+                    })
                 } else {
                     item
                 }
@@ -203,19 +211,33 @@ impl Frontend {
 
         let client = self.client.clone();
         let button_id = SharedString::from(format!("refresh-{}", id.0));
-        let refresh_label = if syncing { "Syncing…" } else { "Refresh" };
         let refresh_id = id;
 
-        SidebarGroup::new(account.name.clone())
+        SidebarMenuItem::new(account.email.clone())
+            .children(items)
+            .default_open(true)
             .suffix(move |_, _| {
-                let client = client.clone();
-                let account_id = refresh_id;
+                let content = if syncing {
+                    Spinner::new().icon(IconName::RotateCw).small().into_any_element()
+                } else {
+                    let client = client.clone();
+                    let account_id = refresh_id;
 
-                Button::new(button_id.clone()).ghost().label(refresh_label).on_click(move |_, _, _| {
-                    client.send(Command::RefreshFolders(account_id));
-                })
+                    Button::new(button_id.clone())
+                        .ghost()
+                        .compact()
+                        .icon(IconName::RotateCw)
+                        .small()
+                        .tooltip("Refresh folders")
+                        .accessibility_label("Refresh folders")
+                        .on_click(move |_, _, _| {
+                            client.send(Command::RefreshFolders(account_id));
+                        })
+                        .into_any_element()
+                };
+
+                h_flex().size(px(28.)).flex_shrink_0().items_center().justify_center().child(content)
             })
-            .child(SidebarMenu::new().children(items))
     }
 }
 
