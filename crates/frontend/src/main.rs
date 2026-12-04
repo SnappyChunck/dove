@@ -33,8 +33,6 @@ struct Frontend {
     mailboxes: HashMap<AccountId, Vec<Mailbox>>,
     syncing: HashSet<AccountId>,
     form: AddAccountForm,
-
-    loaded: bool,
     _events: Task<()>,
 }
 
@@ -48,10 +46,11 @@ impl AddAccountForm {
         }
     }
 
-    fn clear(&self, window: &mut Window, cx: &mut Context<Frontend>) {
+    fn clear(&self, window: &mut Window, cx: &mut App) {
         for input in [&self.email, &self.host, &self.password] {
             input.update(cx, |input, cx| input.set_value("", window, cx));
         }
+
         self.port.update(cx, |input, cx| input.set_value("993", window, cx));
     }
 }
@@ -78,7 +77,6 @@ impl Frontend {
             mailboxes: HashMap::new(),
             syncing: HashSet::new(),
             form,
-            loaded: false,
             _events: pump,
         }
     }
@@ -86,24 +84,16 @@ impl Frontend {
     fn on_event(&mut self, event: Event, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             Event::Ready => {
-                self.loaded = true;
-
                 for account in &self.accounts {
                     self.client.send(Command::RefreshFolders(account.id));
                 }
             },
 
             Event::Accounts(accounts) => {
-                let added = self.loaded && accounts.len() > self.accounts.len();
-
                 let ids: HashSet<_> = accounts.iter().map(|a| a.id).collect();
 
                 self.mailboxes.retain(|id, _| ids.contains(id));
                 self.accounts = accounts;
-
-                if added {
-                    self.form.clear(window, cx);
-                }
             },
 
             Event::SyncStarted(id) => {
@@ -136,20 +126,26 @@ impl Frontend {
 
         window.open_dialog(cx, move |dialog, _, _| {
             let (submit_form, submit_client) = (form.clone(), client.clone());
-            dialog.title("Add account").child(
-                v_flex()
-                    .gap_2()
-                    .child(field("Email", Input::new(&form.email)))
-                    .child(field("IMAP server", Input::new(&form.host)))
-                    .child(field("Port", Input::new(&form.port)))
-                    .child(field("Password", Input::new(&form.password).mask_toggle()))
-                    .child(
-                        Button::new("add-account-submit")
-                            .primary()
-                            .label("Add")
-                            .on_click(move |_, window, cx| submit(&submit_form, &submit_client, window, cx)),
-                    ),
-            )
+            let clear_form = form.clone();
+
+            dialog
+                .title("Add account")
+                .child(
+                    v_flex()
+                        .gap_2()
+                        .child(field("Email", Input::new(&form.email)))
+                        .child(field("IMAP server", Input::new(&form.host)))
+                        .child(field("Port", Input::new(&form.port)))
+                        .child(field("Password", Input::new(&form.password).mask_toggle()))
+                        .child(Button::new("add-account-submit").primary().label("Add").on_click(
+                            move |_, window, cx| {
+                                submit(&submit_form, &submit_client, window, cx);
+                            },
+                        )),
+                )
+                .on_close(move |_, window, cx| {
+                    clear_form.clear(window, cx);
+                })
         });
     }
 
@@ -283,6 +279,7 @@ fn submit(form: &AddAccountForm, client: &Client, window: &mut Window, cx: &mut 
         imap: ServerConfig { host, port },
         password: Secret(password),
     });
+    form.clear(window, cx);
     window.close_dialog(cx);
     window.push_notification((NotificationType::Info, "Checking the login…"), cx);
 }
