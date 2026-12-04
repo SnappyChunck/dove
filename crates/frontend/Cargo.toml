@@ -1,0 +1,18 @@
+[package]
+name = "dove-frontend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "dove"
+path = "src/main.rs"
+
+[dependencies]
+dove-backend.workspace = true
+dove-core.workspace = true
+dove-store.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true
+gpui-component.workspace = true
+gpui-kit-assets.workspace = true
